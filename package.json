@@ -1,0 +1,10 @@
+{
+  "name": "chaturaji-tree-move",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local four-player Chaturaji move-tree study board",
+  "scripts": {
+    "test": "node --test"
+  }
+}
