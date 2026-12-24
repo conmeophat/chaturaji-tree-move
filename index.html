@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#10151d" />
+  <meta name="description" content="Bàn cờ và sơ đồ cây biến thể Chaturaji 4 người theo luật Chess.com." />
+  <title>Chaturaji Tree Lab — Four-player move explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Chaturaji Tree Lab">
+        <span class="brand-mark">✣</span>
+        <span><strong>CHATURAJI</strong><small>TREE LAB / 4 PLAYERS</small></span>
+      </a>
+      <div class="topbar-center"><span class="status-dot"></span> LOCAL STUDY WORKSPACE <span class="topbar-divider">/</span> RULESET: CHESS.COM</div>
+      <div class="topbar-actions">
+        <button class="button subtle" id="newGameBtn" title="Tạo cây mới">＋ <span>Ván mới</span></button>
+        <button class="button subtle" id="importBtn" title="Nhập cây từ JSON">↥ <span>Nhập</span></button>
+        <button class="button primary" id="exportBtn" title="Xuất toàn bộ cây nước đi">↧ <span>Xuất cây</span></button>
+        <input type="file" id="importFile" accept="application/json,.json" hidden />
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="board-column">
+        <div class="section-head board-heading">
+          <div>
+            <div class="eyebrow">THE PLAYING FIELD <span>01 / 03</span></div>
+            <h1>Bàn cờ <em>Chaturaji</em></h1>
+            <p class="muted">8×8 · 4 đạo quân · 32 quân khai cuộc</p>
+          </div>
+          <div class="board-toolbar">
+            <button class="icon-button" id="flipBoardBtn" title="Xoay góc nhìn bàn cờ">⟳</button>
+            <button class="icon-button" id="clearSelectionBtn" title="Bỏ chọn quân">⌫</button>
+          </div>
+        </div>
+
+        <div class="board-card">
+          <div class="turn-strip" id="turnStrip">
+            <div class="turn-indicator"><span class="turn-color" id="turnColor"></span><div><small>ĐANG TỚI LƯỢT</small><strong id="turnName">ĐỎ</strong></div></div>
+            <div class="turn-detail" id="turnDetail">Nước đầu tiên · Red moves first</div>
+            <div class="move-counter"><small>PLY</small><strong id="plyCount">00</strong></div>
+          </div>
+          <div class="board-wrap">
+            <div class="board-coord coord-files top-files" id="topFiles"></div>
+            <div class="board-with-ranks">
+              <div class="board-coord coord-ranks" id="leftRanks"></div>
+              <div id="boardGrid" class="board-grid" role="grid" aria-label="Bàn cờ Chaturaji 8 nhân 8"></div>
+              <div class="board-coord coord-ranks" id="rightRanks"></div>
+            </div>
+            <div class="board-coord coord-files bottom-files" id="bottomFiles"></div>
+          </div>
+          <div class="board-footer">
+            <div class="board-legend"><span class="legend-item"><i class="legend-dot legal"></i>Nước hợp lệ</span><span class="legend-item"><i class="legend-dot selected"></i>Quân đang chọn</span><span class="legend-item"><i class="legend-dot last"></i>Nước vừa đi</span></div>
+            <div class="board-shortcut">CHỌN QUÂN → CHỌN Ô ĐÍCH</div>
+          </div>
+        </div>
+
+        <div class="piece-info" id="pieceInfo">
+          <div class="piece-info-icon">◎</div>
+          <div><strong>Chọn một quân cờ</strong><p>Chọn quân thuộc màu đang tới lượt để xem các ô có thể di chuyển.</p></div>
+          <span class="piece-info-count" id="legalCount">— nước</span>
+        </div>
+
+        <section class="history-card">
+          <div class="panel-title"><div><span class="eyebrow">CURRENT LINE</span><h2>Diễn biến nhánh đang xem</h2></div><span class="micro-tag" id="lineLength">0 PLY</span></div>
+          <div class="history-controls">
+            <button class="button small" id="toStartBtn" title="Về đầu cây">|◀</button>
+            <button class="button small" id="prevBtn" title="Lùi một nước">◀</button>
+            <button class="button small" id="nextBtn" title="Tiến một nước">▶</button>
+            <button class="button small" id="toEndBtn" title="Đến cuối nhánh">▶|</button>
+            <span class="history-hint">Chọn một nước để mở lại vị trí đó</span>
+          </div>
+          <div id="moveHistory" class="move-history"><div class="empty-state">Các nước đi bạn thực hiện sẽ xuất hiện tại đây.</div></div>
+        </section>
+      </section>
+
+      <aside class="side-column">
+        <section class="score-card">
+          <div class="panel-title"><div><span class="eyebrow">FOUR ARMIES</span><h2>Bảng điểm & trạng thái</h2></div><span class="live-pill"><i></i> LIVE</span></div>
+          <div id="playersGrid" class="players-grid"></div>
+          <div class="score-footnote">Điểm bắt quân đang hoạt động · Vua bị bắt: loại khỏi ván</div>
+        </section>
+
+        <section class="rules-card">
+          <div class="panel-title"><div><span class="eyebrow">QUICK REFERENCE</span><h2>Quân & cách đi</h2></div><span class="micro-tag">CHESS.COM</span></div>
+          <div class="piece-rules">
+            <div><span class="rule-piece king">♚</span><span><strong>Vua</strong><small>1 ô theo mọi hướng</small></span><b>3đ</b></div>
+            <div><span class="rule-piece bishop">♝</span><span><strong>Tượng</strong><small>Đi chéo, không giới hạn ô</small></span><b>5đ</b></div>
+            <div><span class="rule-piece knight">♞</span><span><strong>Mã</strong><small>Đi hình chữ L, nhảy qua quân</small></span><b>3đ</b></div>
+            <div><span class="rule-piece boat">⛵</span><span><strong>Thuyền</strong><small>Đi ngang/dọc như xe</small></span><b>5đ</b></div>
+            <div><span class="rule-piece pawn">♟</span><span><strong>Tốt</strong><small>Tiến 1 ô; ăn chéo; phong Thuyền</small></span><b>1đ</b></div>
+          </div>
+          <div class="rule-callout"><strong>Điểm đặc biệt</strong><p>Không có chiếu hết. Không bắt buộc né chiếu; vua có thể bị bắt. Tốt chỉ tiến 1 ô mỗi lượt, kể cả nước đầu.</p></div>
+        </section>
+
+        <section class="notes-card">
+          <div class="panel-title"><div><span class="eyebrow">POSITION NOTES</span><h2>Ghi chú vị trí</h2></div><span class="saved-label" id="saveStatus">ĐÃ LƯU</span></div>
+          <div class="note-context" id="noteContext">Vị trí ban đầu</div>
+          <textarea id="nodeNote" rows="4" placeholder="Ghi ý tưởng khai cuộc, kế hoạch của từng màu, lỗi cần tránh..."></textarea>
+          <div class="note-footer"><span>Ghi chú được lưu theo từng nút trong cây.</span><span id="noteCharCount">0 / 500</span></div>
+        </section>
+      </aside>
+    </main>
+
+    <section class="tree-section">
+      <div class="tree-section-head">
+        <div><div class="eyebrow">VARIATION EXPLORER <span>02 / 03</span></div><h2>Sơ đồ cây các nước đi <em>4 màu</em></h2><p class="muted">Mỗi nước đi tạo một nút mới. Có thể rẽ nhiều nhánh từ cùng một vị trí.</p></div>
+        <div class="tree-actions">
+          <label class="filter-label" for="focusColor">LỌC MÀU</label>
+          <select id="focusColor" class="select-control"><option value="all">Tất cả màu</option><option value="red">Đỏ</option><option value="blue">Xanh dương</option><option value="yellow">Vàng</option><option value="green">Xanh lá</option></select>
+          <button class="icon-button" id="zoomOutBtn" title="Thu nhỏ">−</button>
+          <button class="icon-button" id="zoomInBtn" title="Phóng to">＋</button>
+          <button class="button small" id="fitTreeBtn">Vừa khung</button>
+        </div>
+      </div>
+      <div class="tree-legend"><span><i class="tree-legend-dot red"></i>Đỏ</span><span><i class="tree-legend-dot blue"></i>Xanh dương</span><span><i class="tree-legend-dot yellow"></i>Vàng</span><span><i class="tree-legend-dot green"></i>Xanh lá</span><span class="tree-legend-note">Nhấp nút để xem vị trí · Chuột phải để xóa nhánh</span></div>
+      <div class="tree-viewport" id="treeViewport">
+        <div class="tree-world" id="treeWorld">
+          <svg class="tree-lines" id="treeLines" aria-hidden="true"></svg>
+          <div id="treeNodes"></div>
+        </div>
+        <div class="tree-empty-hint" id="treeEmptyHint">Thực hiện một nước đi trên bàn cờ để bắt đầu xây dựng cây.</div>
+      </div>
+      <div class="tree-bottom"><span id="treeNodeCount">1 vị trí</span><span>Kéo nền để di chuyển sơ đồ · Cuộn để thu/phóng</span><button class="text-button" id="copyLineBtn">⧉ Sao chép nhánh hiện tại</button></div>
+    </section>
+
+    <section class="bottom-grid">
+      <div class="pass-card">
+        <div class="pass-icon">↷</div><div><strong>Không có nước đi hợp lệ?</strong><p>Chỉ có thể bỏ lượt khi màu đang đi không còn nước hợp lệ.</p></div>
+        <button class="button small" id="passBtn" disabled>Bỏ lượt ↷</button>
+      </div>
+      <div class="source-card">
+        <span class="eyebrow">RULESET NOTE <span>03 / 03</span></span>
+        <p>Luật được đối chiếu với bài hướng dẫn Chaturaji của Chess.com cập nhật ngày 02/12/2026. Công cụ này là bàn nghiên cứu độc lập, không phải sản phẩm của Chess.com.</p>
+        <a href="https://www.chess.com/terms/chaturaji" target="_blank" rel="noreferrer">Đọc luật gốc trên Chess.com ↗</a>
+      </div>
+    </section>
+
+    <footer class="app-footer"><span>CHATURAJI TREE LAB <b>·</b> OFFLINE-FIRST</span><span>Dữ liệu cây được lưu trong trình duyệt này; hãy xuất JSON để sao lưu.</span><span>BUILD 1.0.0</span></footer>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
