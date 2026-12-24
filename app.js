@@ -102,10 +102,10 @@ function renderBoard() {
   const state = currentNode().state;
   const files = flipped ? FILES.split("").reverse() : FILES.split("");
   const ranks = flipped ? [1,2,3,4,5,6,7,8] : [8,7,6,5,4,3,2,1];
-  $("topFiles").textContent = files.join("   ");
-  $("bottomFiles").textContent = files.join("   ");
-  $("leftRanks").textContent = ranks.join("   ");
-  $("rightRanks").textContent = ranks.join("   ");
+  $("topFiles").innerHTML = files.map(file => "<span>"+file+"</span>").join("");
+  $("bottomFiles").innerHTML = files.map(file => "<span>"+file+"</span>").join("");
+  $("leftRanks").innerHTML = ranks.map(rank => "<span>"+rank+"</span>").join("");
+  $("rightRanks").innerHTML = ranks.map(rank => "<span>"+rank+"</span>").join("");
   $("turnColor").style.background = COLOR_HEX[state.turn];
   $("turnName").textContent = COLOR_NAMES[state.turn].toLocaleUpperCase("vi-VN");
   $("turnDetail").textContent = state.gameOver ? "Ván đã kết thúc" : ("Đến lượt " + COLOR_NAMES[state.turn]);
@@ -194,7 +194,7 @@ function renderTree() {
     });
   });
   $("treeEmptyHint").style.display=nodes.length>1?"none":"block";
-  $("treeNodeCount").textContent=nodes.length+" vị trí · "+nodes.length-1+" nước đi";
+  $("treeNodeCount").textContent=nodes.length+" vị trí · "+(nodes.length-1)+" nước đi";
   world.style.transform="translate("+panX+"px,"+panY+"px) scale("+scale+")";
 }
 function render() {
@@ -228,10 +228,19 @@ function importTree(file) {
   };
   reader.readAsText(file);
 }
-function copyLine() {
+async function copyLine() {
   const text=getPath(currentNode()).slice(1).map((n,i)=>(i+1)+". "+n.notation+(n.note?"\n   Ghi chú: "+n.note:"")).join("\n");
   const value=text||"Chaturaji Tree Lab\nVị trí ban đầu";
-  navigator.clipboard?.writeText(value).then(()=>toast("Đã sao chép nhánh hiện tại."),()=>toast("Trình duyệt không cho phép sao chép."));
+  try {
+    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(value);
+    else throw new Error("Clipboard API unavailable");
+    toast("Đã sao chép nhánh hiện tại.");
+  } catch {
+    const helper=document.createElement("textarea");
+    helper.value=value;document.body.appendChild(helper);helper.select();
+    const ok=document.execCommand("copy");helper.remove();
+    toast(ok?"Đã sao chép nhánh hiện tại.":"Không thể sao chép trong trình duyệt này.");
+  }
 }
 
 $("newGameBtn").addEventListener("click",()=>{
